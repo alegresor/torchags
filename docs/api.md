@@ -1,5 +1,9 @@
 # API
 
+??? note "Table of Contents"
+
+    [TOC]
+    
 ## `torch` algorithm utils 
 
 ::: agsutil.algos

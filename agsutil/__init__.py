@@ -5,6 +5,7 @@ from .algos import (
     pcg,
     minres,
     minres_qlp_cs,
+    root_find_bisection,
     )
 from .autograd import (
     gradb,

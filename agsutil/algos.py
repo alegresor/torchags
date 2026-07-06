@@ -1771,3 +1771,82 @@ def symOrtho(a, b):
     s[cond2] = c[cond2]*t2*(signb[cond2]/signa[cond2]).conj()
     r[cond2] = a[cond2]/c[cond2]
     return (c,s,r)
+
+def root_find_bisection(f, a, b, tol=None, max_iter=np.inf):
+    """
+    Finds roots of a function using the bisection method with batch support.
+    
+    Parameters:
+        f (callable): Function whose roots to find
+        a (torch.Tensor): Lower bounds of the search intervals.
+        b (torch.Tensor): Upper bounds of the search intervals.
+        tol (float): Positive tolerance on the difference between a and b, defaults to `1e-12` for `torch.float64` and `2.5e-4` for `torch.float32`.
+        max_iter (int): Maximum number of iterations.
+        
+    Returns:
+        root (torch.Tensor): Estimated roots for each batch element.
+
+    Examples:
+
+        >>> torch.set_default_dtype(torch.float64)
+        >>> rng = torch.Generator().manual_seed(7)
+        
+        Scalar 
+        
+        >>> root = root_find_bisection(
+        ...     lambda x: x**2-1/2,
+        ...     a = torch.tensor(0),
+        ...     b = torch.tensor(2),
+        ... )
+        >>> root
+        tensor(0.7071)
+        >>> torch.allclose(root,torch.sqrt(torch.tensor(1/2)))
+        True
+
+        Batched 
+
+        >>> ys = torch.linspace(0,1,5)[1:-1]
+        >>> ys 
+        tensor([0.2500, 0.5000, 0.7500])
+        >>> root = root_find_bisection(
+        ...     lambda x: x**2-ys,
+        ...     a = torch.zeros_like(ys),
+        ...     b = torch.ones_like(ys),
+        ... )
+        >>> root
+        tensor([0.5000, 0.7071, 0.8660])
+        >>> torch.allclose(root,torch.sqrt(ys))
+        True
+    """
+    default_dtype = torch.get_default_dtype()
+    if tol is None: 
+        if default_dtype==torch.float64:
+            tol = 1e-12
+        elif default_dtype==torch.float32:
+            tol = 2.5e-4
+    assert tol>0
+    a = a.clone() 
+    b = b.clone()
+    fa = f(a)
+    fb = f(b)
+    assert a.shape==fa.shape
+    assert b.shape==fb.shape
+    assert ((torch.sign(fa)==0)|(torch.sign(fb)==0)|(torch.sign(fa)!=torch.sign(fb))).all(), "Initial f(a) must have opposite sign of initial f(b)"
+    faeq0 = fa==0
+    fbeq0 = fb==0
+    b[faeq0] = a[faeq0]
+    a[fbeq0] = b[fbeq0]
+    assert (b>=a).all()
+    i = 0 
+    while i<max_iter:
+        c = (a+b)/2
+        fc = f(c)
+        breakcond = (torch.abs(b-a)<=tol).all()
+        if breakcond: break
+        same_sign_ac = fa*fc>0
+        a = torch.where(same_sign_ac,c,a)
+        fa = torch.where(same_sign_ac,fc,fa)
+        b = torch.where(~same_sign_ac,c,b)
+        fb = torch.where(~same_sign_ac,fc,fb)
+        i += 1
+    return (a+b)/2
