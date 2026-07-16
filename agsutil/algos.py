@@ -436,7 +436,7 @@ def lm_opt(
             _,(resid,yhat,*args) = f_resid(theta,*f_kwargs_vec_vals)
         else:
             (Jfull,),(resid,yhat,*args) = vjac_ftilde(theta,*f_kwargs_vec_vals)
-        assert Jfull.shape==(R,*nonbatch_y_shape,*nonbatch_theta_shape)
+            assert Jfull.shape==(R,*nonbatch_y_shape,*nonbatch_theta_shape)
         breakcond = i==iters or resid.abs().amax()<=residtol
         loss = loss_mult*(resid**2).flatten(start_dim=1).sum(-1)+loss_shift
         times_i = timer.toc()
